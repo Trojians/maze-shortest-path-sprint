@@ -266,9 +266,8 @@ def solve(block):
         return man if block.find(b"#",lo,hi)<0 else -1
     if C==1:
         lo,hi=(sr,er) if sr<er else (er,sr)
-        for r in range(lo,hi+1):
-            if block[r*stride]==35: return -1
-        return man
+        # Column slice (stride 2: cell, newline) searched in C, not a loop.
+        return -1 if block[lo*stride:hi*stride+1:stride].find(b"#")>=0 else man
     if block.find(b"#")<0: return man
     N=R*C
     wallfrac,est_h,est_v=_sample(block,R,C,stride)
@@ -282,7 +281,9 @@ def solve(block):
         frontier_ok=min(fs,fe)>=max(16,int(N**0.5)//16) and bal>=0.55
         if frontier_ok and wallfrac<=0.31 and max(R,C)<=3*min(R,C) and man>=80:
             return "astar"
-        if frontier_ok and wallfrac<=0.32 and man*N < N*(1-wallfrac)*1560:
+        # N > 0 here, so the layer-cost comparison man*N < N*(open)*1560
+        # simplifies to man against the open fraction alone.
+        if frontier_ok and wallfrac<=0.32 and man < (1-wallfrac)*1560:
             return "bitset"
         return None
     budget=max(800,min(4000,N//8)) if N>800 else N+1
